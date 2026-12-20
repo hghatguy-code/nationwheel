@@ -5189,7 +5189,7 @@ function scheduleAutoAction() {
       return;
     }
     if (!document.getElementById("decree-stage").classList.contains("hidden")) {
-      R.decreeChoiceIdx = Math.floor(Math.random() * 3);
+      R.decreeChoiceIdx = pickWeightedDecreeSlot();
       finalizeCountryAndFound();
       return;
     }
@@ -5360,19 +5360,33 @@ function showPlacementPreview(onDone) {
 12. 칙령 제1호 & 최종 국가 카드 & 영구 건국
    ============================================================================ */
 const DECREE_OPTIONS = [
-  { title: "경제 진흥령", desc: "GDP +15% · HDI +0.03", apply: function () { R.gdp = Math.round(R.gdp * 1.15); R.hdi = clamp(Number((R.hdi + 0.03).toFixed(2)), 0.01, 0.99); } },
-  { title: "총력 국방령", desc: "군사력 보정 +2.0 · 현역 +0.4%", apply: function () { R.milBonus = Number((R.milBonus + 2.0).toFixed(2)); R.activePct = clamp(Number((R.activePct + 0.4).toFixed(2)), 0.1, 8.0); } },
-  { title: "비밀 정보 확대령", desc: "비밀 정보 +2레벨 · HDI -0.01", apply: function () { R.intelIdx = clamp(R.intelIdx + 2, 0, 9); R.hdi = clamp(Number((R.hdi - 0.01).toFixed(2)), 0.01, 0.99); } },
-  { title: "의무 교육 및 복지령", desc: "HDI +0.08 · GDP +5%", apply: function () { R.hdi = clamp(Number((R.hdi + 0.08).toFixed(2)), 0.01, 0.99); R.gdp = Math.round(R.gdp * 1.05); } },
-  { title: "자원 탐사 개발령", desc: "희귀 자원(원유) 추가 · GDP +25¢", apply: function () { R.resources.push("원유"); R.gdp = Math.max(5, R.gdp + 25); } },
-  { title: "출산 및 이민 장려령", desc: "인구 +18% · HDI +0.01", apply: function () { R.pop = Math.round(R.pop * 1.18); R.hdi = clamp(Number((R.hdi + 0.01).toFixed(2)), 0.01, 0.99); } },
-  { title: "자유 무역 개방령", desc: "GDP +22% · 비밀 정보 -1레벨", apply: function () { R.gdp = Math.round(R.gdp * 1.22); R.intelIdx = clamp(R.intelIdx - 1, 0, 9); } },
-  { title: "정예 사관학교 설립", desc: "군사력 +1단계 · 군사 보정 +1.2", apply: function () { R.armyIdx = clamp(R.armyIdx + 1, 0, ARMIES.length - 1); R.milBonus = Number((R.milBonus + 1.2).toFixed(2)); } },
-  { title: "산업 인프라 대개혁", desc: "GDP +40¢ · HDI +0.04", apply: function () { R.gdp = Math.max(5, R.gdp + 40); R.hdi = clamp(Number((R.hdi + 0.04).toFixed(2)), 0.01, 0.99); } },
-  { title: "예비군 동원 체제", desc: "현역 병력 +0.7% · 군사 보정 +1.0", apply: function () { R.activePct = clamp(Number((R.activePct + 0.7).toFixed(2)), 0.1, 8.0); R.milBonus = Number((R.milBonus + 1.0).toFixed(2)); } },
-  { title: "과학 기술 R&D 투자령", desc: "HDI +0.06 · 비밀 정보 +1레벨 · GDP +10%", apply: function () { R.hdi = clamp(Number((R.hdi + 0.06).toFixed(2)), 0.01, 0.99); R.intelIdx = clamp(R.intelIdx + 1, 0, 9); R.gdp = Math.round(R.gdp * 1.10); } },
-  { title: "철도·항만 국방 요새화", desc: "군사 보정 +2.5 · GDP -5%", apply: function () { R.milBonus = Number((R.milBonus + 2.5).toFixed(2)); R.gdp = Math.max(5, Math.round(R.gdp * 0.95)); } }
+  { title: "경제 진흥령", desc: "GDP +15% · HDI +0.03", score: 80, apply: function () { R.gdp = Math.round(R.gdp * 1.15); R.hdi = clamp(Number((R.hdi + 0.03).toFixed(2)), 0.01, 0.99); } },
+  { title: "총력 국방령", desc: "군사력 보정 +2.0 · 현역 +0.4%", score: 74, apply: function () { R.milBonus = Number((R.milBonus + 2.0).toFixed(2)); R.activePct = clamp(Number((R.activePct + 0.4).toFixed(2)), 0.1, 8.0); } },
+  { title: "비밀 정보 확대령", desc: "비밀 정보 +2레벨 · HDI -0.01", score: 62, apply: function () { R.intelIdx = clamp(R.intelIdx + 2, 0, 9); R.hdi = clamp(Number((R.hdi - 0.01).toFixed(2)), 0.01, 0.99); } },
+  { title: "의무 교육 및 복지령", desc: "HDI +0.08 · GDP +5%", score: 86, apply: function () { R.hdi = clamp(Number((R.hdi + 0.08).toFixed(2)), 0.01, 0.99); R.gdp = Math.round(R.gdp * 1.05); } },
+  { title: "자원 탐사 개발령", desc: "희귀 자원(원유) 추가 · GDP +25¢", score: 82, apply: function () { R.resources.push("원유"); R.gdp = Math.max(5, R.gdp + 25); } },
+  { title: "출산 및 이민 장려령", desc: "인구 +18% · HDI +0.01", score: 78, apply: function () { R.pop = Math.round(R.pop * 1.18); R.hdi = clamp(Number((R.hdi + 0.01).toFixed(2)), 0.01, 0.99); } },
+  { title: "자유 무역 개방령", desc: "GDP +22% · 비밀 정보 -1레벨", score: 68, apply: function () { R.gdp = Math.round(R.gdp * 1.22); R.intelIdx = clamp(R.intelIdx - 1, 0, 9); } },
+  { title: "정예 사관학교 설립", desc: "군사력 +1단계 · 군사 보정 +1.2", score: 90, apply: function () { R.armyIdx = clamp(R.armyIdx + 1, 0, ARMIES.length - 1); R.milBonus = Number((R.milBonus + 1.2).toFixed(2)); } },
+  { title: "산업 인프라 대개혁", desc: "GDP +40¢ · HDI +0.04", score: 84, apply: function () { R.gdp = Math.max(5, R.gdp + 40); R.hdi = clamp(Number((R.hdi + 0.04).toFixed(2)), 0.01, 0.99); } },
+  { title: "예비군 동원 체제", desc: "현역 병력 +0.7% · 군사 보정 +1.0", score: 70, apply: function () { R.activePct = clamp(Number((R.activePct + 0.7).toFixed(2)), 0.1, 8.0); R.milBonus = Number((R.milBonus + 1.0).toFixed(2)); } },
+  { title: "과학 기술 R&D 투자령", desc: "HDI +0.06 · 비밀 정보 +1레벨 · GDP +10%", score: 92, apply: function () { R.hdi = clamp(Number((R.hdi + 0.06).toFixed(2)), 0.01, 0.99); R.intelIdx = clamp(R.intelIdx + 1, 0, 9); R.gdp = Math.round(R.gdp * 1.10); } },
+  { title: "철도·항만 국방 요새화", desc: "군사 보정 +2.5 · GDP -5%", score: 65, apply: function () { R.milBonus = Number((R.milBonus + 2.5).toFixed(2)); R.gdp = Math.max(5, Math.round(R.gdp * 0.95)); } }
 ];
+
+// 랜덤 3종 칙령 중 1/6 확률로 최고, 2/3(4/6) 확률로 2번째(중간), 1/6 확률로 최하 칙령 선택
+function pickWeightedDecreeSlot() {
+  if (!R || !Array.isArray(R.decreePool) || R.decreePool.length < 3) return 0;
+  const ranked = R.decreePool.map(function (optIdx, slotIdx) {
+    const opt = DECREE_OPTIONS[optIdx];
+    return { slotIdx: slotIdx, score: opt ? (opt.score || 0) : 0 };
+  });
+  ranked.sort(function (a, b) { return b.score - a.score; });
+  const r = Math.random();
+  if (r < (1 / 6)) return ranked[0].slotIdx;       // 가장 좋은 칙령 (1/6)
+  if (r < (5 / 6)) return ranked[1].slotIdx;       // 2번째로 좋은 칙령 (2/3)
+  return ranked[2].slotIdx;                        // 가장 나쁜 칙령 (1/6)
+}
 
 function openDecreeScreen() {
   document.getElementById("wheel-stage").classList.add("hidden");
@@ -5448,6 +5462,8 @@ function openDecreeScreen() {
   colInput.addEventListener("input", function () {
     R.color = colInput.value;
   });
+
+  if (autoRun) scheduleAutoAction();
 }
 
 function finalizeCountryAndFound() {
@@ -5651,7 +5667,7 @@ function buildMilitaryBreakdownHTML(country) {
 function renderFinalCard(c) {
   document.getElementById("wheel-stage").classList.add("hidden");
   document.getElementById("decree-stage").classList.add("hidden");
-  const box = document.getElementById("decree-stage");
+  const box = document.getElementById("final-stage");
   box.classList.remove("hidden");
   if (autoRun) scheduleAutoAction();
   const ns = computeNISForValues(c.pop, c.sizeKm2, c.gdp, c.armyIdx, c.hdi, c.intelIdx);
